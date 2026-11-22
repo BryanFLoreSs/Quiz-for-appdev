@@ -236,6 +236,19 @@ export function useQuizState(quizId: string, questions: Question[]) {
     };
   }, [progress, questions.length]);
 
+  const studyTarget = useMemo(() => {
+    const currentIndex = Math.max(0, questions.findIndex((question) => question.id === progress.currentQuestionId));
+    const orderedQuestions = questions.map((_, index) => questions[(currentIndex + index + 1) % questions.length]);
+    const unanswered = orderedQuestions.find((question) => !progress.attempts[question.id]);
+    if (unanswered) return { id: unanswered.id, label: 'unanswered' as const };
+
+    const incorrect = orderedQuestions.find((question) => progress.attempts[question.id]?.isCorrect === false);
+    if (incorrect) return { id: incorrect.id, label: 'review' as const };
+
+    const bookmarked = orderedQuestions.find((question) => progress.bookmarks.includes(question.id));
+    return bookmarked ? { id: bookmarked.id, label: 'bookmarked' as const } : null;
+  }, [progress.attempts, progress.bookmarks, progress.currentQuestionId, questions]);
+
   return {
     isDarkMode,
     setIsDarkMode,
@@ -251,6 +264,7 @@ export function useQuizState(quizId: string, questions: Question[]) {
     restoreProgress,
     updateNote,
     stats,
+    studyTarget,
     progress,
   };
 }
