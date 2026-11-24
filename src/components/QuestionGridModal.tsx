@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { X, Search, Filter, Bookmark, Check, AlertCircle, HelpCircle } from 'lucide-react';
 import { Question } from '../types/quiz.ts';
 import { QuestionTopic } from '../types/quiz.ts';
@@ -27,6 +27,15 @@ export const QuestionGridModal: React.FC<QuestionGridModalProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   // Filter questions based on search and filters
   const filteredQuestions = useMemo(() => {
@@ -62,12 +71,12 @@ export const QuestionGridModal: React.FC<QuestionGridModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs transition-opacity">
-      <div className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs transition-opacity" role="presentation">
+      <div className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150" role="dialog" aria-modal="true" aria-labelledby="question-grid-title">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <h3 id="question-grid-title" className="text-base font-bold text-slate-900 dark:text-slate-100">
               {questions.length}-Question Navigation Matrix
             </h3>
             <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -75,6 +84,7 @@ export const QuestionGridModal: React.FC<QuestionGridModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Close modal"
@@ -120,6 +130,8 @@ export const QuestionGridModal: React.FC<QuestionGridModalProps> = ({
               ).map((tab) => (
                 <button
                   key={tab.id}
+                  type="button"
+                  aria-pressed={statusFilter === tab.id}
                   onClick={() => setStatusFilter(tab.id)}
                   className={`px-2.5 py-1 font-medium rounded-md transition-colors cursor-pointer ${
                     statusFilter === tab.id
